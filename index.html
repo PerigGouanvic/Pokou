@@ -194,6 +194,7 @@ body.mom{font-size:18px}
     <button id="momSend" class="primary big">Envoyer mes enregistrements à Perig</button>
     <button id="momShareNow" class="primary big" hidden>Toucher ici pour choisir comment envoyer</button>
     <button id="momSave" hidden>Ça ne marche pas ? Enregistrer les fichiers sur le téléphone</button>
+    <p class="momintro" id="momBad" role="status" hidden></p>
     <p class="note" id="momSendInfo">Le téléphone vous proposera de choisir comment envoyer : courriel, WhatsApp, SMS…</p>
   </section>
 
@@ -1124,15 +1125,24 @@ function momDownload(files){
 }
 async function momSend(){
   $("momSendInfo").textContent = "Préparation des fichiers…";
-  const files = [];
-  for(const p of phrases){
+  $("momBad").hidden = true; $("momShareNow").hidden = true;
+  const files = [], bad = [];
+  for(const [i, p] of phrases.entries()){
     const r = voicesOf(p.id).get(VOICE);
     if(r && r.blob){
       const meta = {id: p.id, br: p.br, fr: p.fr || "", voice: VOICE};
       const from = ls.get(recKey("from"), ""); if(from) meta.from = from;
-      files.push(new File([await toWav(r.blob, meta)], "pokou-" + safeName(VOICE) + "-" + p.id + ".wav", {type: "audio/wav"}));
+      // Un enregistrement illisible (rond touché deux fois trop vite) est sauté, sans bloquer les autres ni être effacé.
+      let wav; try{ wav = await toWav(r.blob, meta); }catch{ bad.push("la phrase " + (i + 1) + " (« " + p.br + " »)"); continue; }
+      files.push(new File([wav], "pokou-" + safeName(VOICE) + "-" + p.id + ".wav", {type: "audio/wav"}));
     }
   }
+  if(bad.length){
+    $("momBad").textContent = (bad.length > 1 ? "Des enregistrements sont vides, ils ne peuvent pas partir : " : "Un enregistrement est vide, il ne peut pas partir : ")
+      + bad.join(", ") + ". Refaites-" + (bad.length > 1 ? "les" : "la") + " quand vous voulez, puis envoyez à nouveau.";
+    $("momBad").hidden = false;
+  }
+  if(!files.length && bad.length){ $("momSendInfo").textContent = ""; return; }
   if(!files.length){ $("momSendInfo").textContent = "Aucune phrase enregistrée pour l'instant."; return; }
   momFiles = files; momBatch = 0; momFails = 0;
   if(navigator.canShare && navigator.canShare({files: files.slice(0, SHARE_MAX)})) return momShare();
@@ -1148,6 +1158,12 @@ function startMom(){
     const id = cur().id;
     const ok = await startRecording(async blob => {
       $("momMic").classList.remove("on"); $("momMic").setAttribute("aria-label", "Enregistrer");
+      // Rond touché deux fois trop vite : rien d'exploitable, on garde ce qu'il y avait avant.
+      try{ await toWav(blob, {id}); }catch{
+        await renderMom();
+        $("momHint").textContent = "C'était trop court, je n'ai rien enregistré. Touchez le rond, lisez la phrase, puis touchez-le encore.";
+        return;
+      }
       const from = ls.get(recKey("from"), "");
       // L'essai précédent est mis de côté (un seul), pour pouvoir y revenir.
       const old = voicesOf(id).get(VOICE);
