@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le guide, pas à pas</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,650&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Une étape par écran : le texte en haut, le geste montré en boucle au milieu, les deux boutons toujours en bas. */
+:root{--fond:#17313f;--clair:#fff;--doux:#c4d6df;--bulle:#fff3c9;--encre:#17242b;--or:#f0a500;--jaune:#ffe39a;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--fond);color:var(--clair);font:500 20px/1.4 Inter,system-ui,Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button,.bouton{font:600 20px/1.2 Inter,system-ui,Roboto,sans-serif;min-height:62px;border-radius:16px;border:2px solid transparent;padding:10px 16px;cursor:pointer;display:grid;place-items:center;text-align:center;text-decoration:none;touch-action:manipulation}
+button:focus-visible,.bouton:focus-visible,#cible:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.fort{background:var(--jaune);color:var(--encre)}
+.leger{background:transparent;color:var(--clair);border-color:#6f8d9c}
+h1{font:650 38px/1.15 Literata,Georgia,serif;margin:0;text-wrap:balance}
+p{margin:0}
+.page{max-width:520px;margin:0 auto;padding:28px 18px 32px;min-height:100%;display:flex;flex-direction:column;gap:16px}
+.page>p{color:var(--doux)}
+.parties{display:grid;gap:10px;margin-top:4px}
+.parties button{grid-template-columns:44px 1fr;gap:14px;justify-items:start;text-align:left;background:#21445a;color:var(--clair)}
+.rond{width:44px;height:44px;border-radius:50%;background:var(--jaune);color:var(--encre);display:grid;place-items:center;font-size:22px}
+#fin{justify-content:center;text-align:center}
+#etape{height:100vh;height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;padding:8px 12px 12px;gap:10px}
+#tete{display:flex;align-items:center;gap:10px;font-size:17px}
+#tete span{flex:1}
+#tete button{min-height:44px;font-size:17px;padding:4px 14px}
+#avance{height:6px;border-radius:3px;background:#2c5166;flex:none;overflow:hidden}
+#avance i{display:block;height:100%;background:var(--jaune)}
+#bulle{position:relative;background:var(--bulle);color:var(--encre);border:3px solid var(--or);border-radius:20px;padding:12px 16px;flex:none;z-index:2}
+#bulle b{font-weight:600;background:#ffdc78;border-radius:5px;padding:0 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#texte{font-size:22px;line-height:1.32}
+#note{font-size:18px;line-height:1.35;margin-top:8px;color:#3d4b53}
+#vue{position:relative;flex:1;min-height:150px;overflow:hidden;border-radius:18px;border:5px solid #0a1216;background:#eef1f2}
+#ecran{position:absolute;left:0;top:0;width:100%}
+#ecran img{display:block;width:100%;height:auto;position:absolute;left:0;top:0;opacity:0;transition:opacity .25s}
+#ecran img.vu{opacity:1}
+#cible{position:absolute;border:4px solid var(--or);box-shadow:0 0 0 3px #fff;border-radius:14px;padding:0;min-height:0;background:transparent;transition:opacity .2s}
+#cible.rondcible{border-radius:50%}
+#doigt,#onde{position:absolute;left:0;top:0;pointer-events:none;opacity:0}
+#doigt{width:76px;height:84px;filter:drop-shadow(0 3px 4px #0007)}
+#onde{width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:50%;background:var(--or)}
+#exemple{position:absolute;right:8px;bottom:8px;background:#0a1216d9;color:#fff;border-radius:10px;padding:3px 10px;font-size:15px;pointer-events:none}
+#bas{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;flex:none}
+@media (max-height:640px){#texte{font-size:20px}#note{font-size:16px;margin-top:5px}#bulle{padding:8px 13px}button,.bouton{min-height:54px}}
+</style>
+</head>
+<body>
+<main id="accueil" class="page" hidden>
+  <h1>Vos phrases en breton</h1>
+  <p>Ce guide vous montre comment faire, un geste à la fois. C'est vous qui avancez, quand vous avez compris.</p>
+  <button id="reprendre" class="fort" hidden>Reprendre où j'en étais</button>
+  <button id="debut" class="fort">Commencer</button>
+  <p>Ou choisissez une partie :</p>
+  <div id="parties" class="parties"></div>
+  <a class="bouton leger" href="../#maman">Aller sur ma page d'enregistrement</a>
+</main>
+
+<main id="etape" hidden>
+  <div id="tete"><span id="titre"></span><button id="menu" class="leger">Sommaire</button></div>
+  <div id="avance" aria-hidden="true"><i></i></div>
+  <div id="bulle" role="status"><p id="texte"></p><p id="note"></p></div>
+  <div id="vue"><div id="ecran"><img id="imgA" alt=""><img id="imgB" alt="">
+    <button id="cible" aria-label="Le bouton montré dans l'exemple"></button><div id="onde"></div>
+    <svg id="doigt" viewBox="0 0 76 84" aria-hidden="true"><path d="M27 8c0-9 13-9 13 0v27l22 5c7 2 10 6 9 13l-3 16c-1 8-6 12-13 12H37c-5 0-9-2-12-6L7 52c-5-7 3-14 9-9l11 9z" fill="#ffd9a8" stroke="#17242b" stroke-width="3" stroke-linejoin="round"/></svg>
+  </div><span id="exemple">Exemple</span></div>
+  <div id="bas"><button id="retour" class="leger">‹ Retour</button><button id="suite" class="fort">J'ai compris ›</button></div>
+</main>
+
+<main id="fin" class="page" hidden>
+  <h1 id="finTitre"></h1>
+  <p id="finTexte"></p>
+  <button id="finSuite" class="fort"></button>
+  <a class="bouton leger" href="../#maman">Essayer sur ma page</a>
+  <p id="finAide" style="font-size:18px">Pour revenir ici ensuite, touchez le bouton Retour de votre téléphone.</p>
+  <button id="finRefaire" class="leger">Revoir cette partie</button>
+  <button id="finMenu" class="leger">Sommaire</button>
+</main>
+
+<script src="etapes.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const PARTIES = ["Ouvrir la page", "Se repérer", "Se réécouter", "Enregistrer ou refaire", "Ajouter vos mots", "Envoyer à Perig"];
+const calme = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const RATIO = 872 / 500;               // hauteur / largeur des images
+const CLE = "pokou.guide";             // seule donnée gardée : la dernière étape vue. Les enregistrements ne sont jamais lus ici.
+const lire = () => { try{ return localStorage.getItem(CLE); }catch{ return null; } };
+const garder = v => { try{ localStorage.setItem(CLE, v); }catch{} };
+const premiere = p => ETAPES.findIndex(e => e.part === p);
+const derniere = p => ETAPES.findLastIndex(e => e.part === p);
+
+/* Chaque écran a son adresse (#etape-12, #fin-3) : le bouton Retour du téléphone revient donc à l'écran d'avant. */
+const aller = h => { if(location.hash === "#" + h) montrer(); else location.hash = h; };
+let tour = 0;                          // change à chaque écran, pour arrêter la boucle du précédent
+let ici = 0;
+
+$("parties").innerHTML = PARTIES.map((t, i) => `<button data-p="${i + 1}"><span class="rond">${i + 1}</span>${t}</button>`).join("");
+$("parties").onclick = e => { const b = e.target.closest("button"); if(b) aller("etape-" + (premiere(+b.dataset.p) + 1)); };
+$("debut").onclick = () => aller("etape-1");
+$("reprendre").onclick = () => aller(lire());
+$("menu").onclick = $("finMenu").onclick = () => aller("sommaire");
+const suite = () => aller(ici === derniere(ETAPES[ici].part) ? "fin-" + ETAPES[ici].part : "etape-" + (ici + 2));
+$("suite").onclick = $("cible").onclick = suite;
+$("retour").onclick = () => aller(ici ? "etape-" + ici : "sommaire");
+
+function montrer(){
+  const [, quoi, n] = location.hash.match(/^#(etape|fin)-(\d+)$/) || [];
+  tour++;
+  const etape = quoi === "etape" && ETAPES[n - 1], fin = quoi === "fin" && PARTIES[n - 1];
+  $("etape").hidden = !etape; $("fin").hidden = !fin; $("accueil").hidden = !!(etape || fin);
+  scrollTo(0, 0);
+  if(etape){ garder("etape-" + n); ouvrirEtape(n - 1); }
+  else if(fin){ garder("fin-" + n); ouvrirFin(+n); }
+  else { const l = lire(); $("reprendre").hidden = !l || l === "etape-1"; $("debut").textContent = $("reprendre").hidden ? "Commencer" : "Recommencer au début"; $("debut").className = $("reprendre").hidden ? "fort" : "leger"; }
+}
+
+function ouvrirFin(p){
+  const tout = p === PARTIES.length;
+  $("finTitre").textContent = tout ? "C'est tout, trugarez vras !" : "Partie " + p + " terminée";
+  $("finTexte").textContent = tout ? "Si quelque chose bloque, laissez tout comme c'est et appelez Perig." : "Vous pouvez essayer tout de suite, ou continuer le guide.";
+  $("finSuite").hidden = tout;
+  if(!tout){ $("finSuite").textContent = "Continuer : " + PARTIES[p]; $("finSuite").onclick = () => aller("etape-" + (premiere(p + 1) + 1)); }
+  $("finRefaire").onclick = () => aller("etape-" + (premiere(p) + 1));
+}
+
+/* Pas de guillemet ni de ponctuation seuls en bout de ligne. */
+const insecable = s => s.replace(/« /g, "«\u00a0").replace(/ ([»:?!])/g, "\u00a0$1");
+function ouvrirEtape(i){
+  ici = i;
+  const e = ETAPES[i], a = premiere(e.part), z = derniere(e.part);
+  $("titre").textContent = e.part + ". " + PARTIES[e.part - 1];
+  $("avance").firstElementChild.style.width = (i - a + 1) / (z - a + 1) * 100 + "%";
+  $("texte").innerHTML = insecable(e.text);
+  $("note").textContent = insecable(e.note || ""); $("note").hidden = !e.note;
+  for(const x of [e, ETAPES[i + 1]]) if(x) for(const s of [...x.frames.map(f => f.img), x.after]) if(s) new Image().src = "img/" + s;
+  jouer(e, tour);
+}
+
+const pause = ms => new Promise(r => setTimeout(r, ms));
+/* Montre une image, et fait glisser la vue pour que l'endroit utile soit visible. */
+let devant = "imgA";
+async function image(src, box, t){
+  const autre = devant === "imgA" ? "imgB" : "imgA", im = $(autre);
+  im.src = "img/" + src;
+  try{ await im.decode(); }catch{}
+  if(t !== tour) return false;
+  $(devant).classList.remove("vu"); im.classList.add("vu"); devant = autre;
+  cadrer(box);
+  return true;
+}
+let dernierBox = null;
+function cadrer(box){
+  const L = $("ecran").clientWidth, H = L * RATIO, v = $("vue").clientHeight;
+  $("ecran").style.height = H + "px";
+  if(box !== undefined) dernierBox = box;
+  const b = dernierBox, y = b ? (b[1] + b[3] / 2) * H - v * .45 : 0;
+  $("ecran").style.transform = `translateY(${-Math.max(0, Math.min(H - v, y))}px)`;
+  const c = $("cible"); c.hidden = !b;
+  if(b){
+    const m = 6;
+    Object.assign(c.style, {left: Math.max(1, b[0] * L - m) + "px", top: b[1] * H - m + "px", height: b[3] * H + 2 * m + "px"});
+    c.style.width = Math.min(L - 1, (b[0] + b[2]) * L + m) - Math.max(1, b[0] * L - m) + "px";
+    c.classList.toggle("rondcible", Math.abs(b[2] * L - b[3] * H) < 3);
+  }
+}
+addEventListener("resize", () => { if(!$("etape").hidden) cadrer(); });
+const bouger = (el, k, o) => el.animate(k, {fill: "forwards", easing: "ease-in-out", ...o}).finished.catch(() => {});
+const place = (x, y, s = 1) => `translate(${x - 33}px,${y - 4}px) scale(${s})`;
+
+async function toucher(box, t){
+  const L = $("ecran").clientWidth, H = L * RATIO, x = (box[0] + box[2] / 2) * L, y = (box[1] + box[3] / 2) * H, d = $("doigt");
+  await bouger(d, [{opacity: 0, transform: place(x + 60, y + 130)}, {opacity: 1, offset: .4}, {opacity: 1, transform: place(x, y)}], {duration: 900});
+  if(t !== tour) return;
+  await pause(250);
+  await bouger(d, [{transform: place(x, y)}, {transform: place(x, y, .86)}], {duration: 150});
+  bouger($("onde"), [{opacity: .6, transform: `translate(${x}px,${y}px) scale(.3)`}, {opacity: 0, transform: `translate(${x}px,${y}px) scale(1.3)`}], {duration: 500});
+  await pause(200);
+}
+async function glisser(t){
+  const L = $("ecran").clientWidth, v = $("vue").clientHeight, d = $("doigt"), x = L * .7;
+  await bouger(d, [{opacity: 0, transform: place(x, v * .75)}, {opacity: 1, transform: place(x, v * .75)}], {duration: 400});
+  if(t !== tour) return;
+  await bouger(d, [{opacity: 1, transform: place(x, v * .75)}, {opacity: 1, transform: place(x, v * .15)}], {duration: 1100});
+}
+const cacherDoigt = () => bouger($("doigt"), [{opacity: 0}], {duration: 200});
+
+/* Le geste, en boucle : l'écran d'avant, le doigt qui touche, l'écran d'après. */
+async function jouer(e, t){
+  $("doigt").getAnimations().forEach(a => a.cancel()); $("onde").getAnimations().forEach(a => a.cancel());
+  const geste = e.swipe || e.frames.some(f => f.tap);
+  do{
+    for(const f of e.frames){
+      $("cible").style.opacity = 1;
+      if(!await image(f.img, f.box || null, t)) return;
+      if(!geste || calme) return;
+      await pause(1100); if(t !== tour) return;
+      if(e.swipe) await glisser(t); else if(f.tap) await toucher(f.box, t);
+      if(t !== tour) return;
+      $("cible").style.opacity = 0;
+    }
+    if(e.after && !await image(e.after, undefined, t)) return;
+    $("cible").style.opacity = 0;
+    await pause(300); if(t !== tour) return;
+    cacherDoigt();
+    await pause(2300);
+  }while(t === tour);
+}
+
+addEventListener("hashchange", montrer);
+montrer();
+}
+</script>
+</body>
+</html>

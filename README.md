@@ -30,6 +30,11 @@ et « dis-le en breton » noté par le coach. Chaque profil (« Qui apprend ? »
 - Dans l'appli : « Enregistrer la voix de référence » (stocké sur l'appareil).
 - Ou pour tous les appareils : déposer `refs/<id>.mp3` et ajouter `"ref": "refs/<id>.mp3"` à la phrase dans `phrases.json`.
 
+## Guide pour les proches
+`guide/` : guide interactif de la page `#maman`, une étape par écran, à ouvrir avec https://periggouanvic.github.io/Pokou/guide/
+Les textes sont dans `guide/etapes.js`. Après un changement de la page, refaire les images et les gestes avec
+`node guide/outils/capture.js` (Playwright et ffmpeg) : ce script réécrit `etapes.js`, donc y reporter aussi les textes corrigés.
+
 ## Voix libres
 Onglet « Prononcer » et nouvelles cartes : chaque mot de la phrase se touche pour entendre un enregistrement
 Lingua Libre (fichiers « LL-Q12107 (bre)-Locuteur-mot.wav » sur Wikimedia Commons), cherché à la volée par l'API Commons.
